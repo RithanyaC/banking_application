@@ -64,7 +64,3 @@ The SQLite database is automatically created during the first execution. The adm
 - Improved error handling
 - Automated testing
 - Web-based interface
-
-## Note
-
-This project is developed for learning purposes and is not intended for production banking operations.
