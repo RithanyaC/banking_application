@@ -1,93 +1,121 @@
+from getpass import getpass
+import database
+from security import hash_password
+from config import MAX_BALANCE
+
+
 def display_admin_menu():
-    print("--------------------------------")
+    print("----------------------------")
     print("        ADMIN PANEL")
-    print("--------------------------------")
+    print("----------------------------")
     print("1. Add Customer")
     print("2. View All Customers")
     print("3. View Customer Details")
     print("4. Logout")
 
 
-def add_customer(customers):
-    account_number = input("Enter Account Number: ")
+def add_customer():
+    account_number = input("Enter Account Number: ").strip()
 
-    if account_number in customers:
+    if database.get_customer(account_number):
         print("Account number already exists!")
         return False
 
-    name = input("Enter Customer Name: ")
-    username = input("Enter Username: ")
-    password = input("Enter Password: ")
-    balance = int(input("Enter Initial Balance: "))
+    name = input("Enter Customer Name: ").strip()
+    username = input("Enter Username: ").strip()
+    while True:
+        password = getpass("Enter Password: ")
 
-    if balance < 0:
+        if len(password) >= 7:
+            break
+
+        print("Password must contain at least 7 characters!")
+
+    if not account_number or not name or not username:
+        print("Fields cannot be empty!")
+        return False
+
+    try:
+        balance = int(input("Enter Initial Balance: "))
+    except ValueError:
+        print("Enter a valid number!")
+        return False
+
+    if balance < 0 or balance > MAX_BALANCE:
         print("Invalid balance!")
         return False
 
-    customers[account_number] = {
-        "name": name,
-        "username": username,
-        "password": password,
-        "balance": balance
-    }
+    password_hash = hash_password(password)
 
-    print("Customer added successfully!")
-    return True
+    success = database.create_customer(
+        account_number,
+        name,
+        username,
+        password_hash,
+        balance
+    )
 
+    if success:
+        print("Customer added successfully!")
+    else:
+        print("Account number or username already exists!")
 
-def display_customer(account_number, details):
-    print("--------------------------------")
-    print("Account Number:", account_number)
-    print("Name:", details["name"])
-    print("Username:", details["username"])
-    print("Balance:", details["balance"])
-    print("--------------------------------")
+    return success
 
 
-def view_all_customers(customers):
+def display_customer(customer):
+    print("----------------------------")
+    print("Account Number:", customer["account_number"])
+    print("Name:", customer["name"])
+    print("Username:", customer["username"])
+    print("Balance:", customer["balance"])
+    print("----------------------------")
+
+
+def view_all_customers():
+    customers = database.get_all_customers()
+
     if not customers:
         print("No customers available!")
         return
 
-    for account, details in customers.items():
-        display_customer(account, details)
+    for customer in customers:
+        display_customer(customer)
 
 
-def view_customer_details(customers):
+def view_customer_details():
     account_number = input("Enter Account Number: ")
+    customer = database.get_customer(account_number)
 
-    if account_number in customers:
-        display_customer(account_number, customers[account_number])
+    if customer:
+        display_customer(customer)
     else:
         print("Customer not found!")
 
 
-def admin_panel(customers):
+def admin_panel():
     while True:
         display_admin_menu()
         choice = input("Enter your choice: ")
 
         if choice == "1":
             while True:
-                success = add_customer(customers)
+                add_customer()
 
-                if not success:
-                    continue
-
-                another = input("Add another customer? (y/n): ")
+                another = input("Try adding a customer again? (y/n): ")
 
                 if another.lower() != "y":
                     break
 
         elif choice == "2":
-            view_all_customers(customers)
+            view_all_customers()
 
         elif choice == "3":
-            view_customer_details(customers)
+            view_customer_details()
 
         elif choice == "4":
-            print("Logging out")
+            print("Logging out...")
             break
 
         else:
-            print("Invalid choice")
+            print("Invalid choice!")

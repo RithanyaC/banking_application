@@ -1,20 +1,26 @@
-from config import ADMIN_USERNAME, ADMIN_PASSWORD
+import database
+from security import verify_password
 
 
 def admin_login(username, password):
-    return (
-        username == ADMIN_USERNAME
-        and password == ADMIN_PASSWORD
-    )
+    stored_hash = database.get_admin_hash(username)
+
+    if stored_hash is None:
+        return False
+
+    return verify_password(password, stored_hash)
 
 
-def user_login(customers, account_number, username, password):
-    customer = customers.get(account_number)
+def user_login(account_number, username, password):
+    customer = database.get_customer(account_number)
 
     if customer is None:
         return None
 
-    if username == customer["username"] and password == customer["password"]:
+    if customer["username"] != username:
+        return None
+
+    if verify_password(password, customer["password_hash"]):
         return customer
 
     return None
